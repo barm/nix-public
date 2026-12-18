@@ -1,0 +1,110 @@
+/// Mac settings for every Mac I use, as a [rig](https://github.com/barm/rig) composite.
+///
+/// A machine config adds it to its resources and changes or drops parts per machine:
+///
+/// ```
+/// amends "modulepath:/rig/Machine.pkl"
+/// import "path/to/nix-public/profile/everywhere.pkl"
+///
+/// resources {
+///   new everywhere.Everywhere {
+///     trackpad { speed = 2 }  // change one value
+///     mouse = null            // leave this part unmanaged
+///     rectangle { shortcuts { ["maximize"] = new { key = "m"; modifiers { "control"; "command" } } } }
+///   }
+/// }
+/// ```
+module everywhere
+
+import "modulepath:/rig/Resource.pkl"
+import "modulepath:/rig/apps/rectangle.pkl"
+import "modulepath:/rig/macos/dock.pkl"
+import "modulepath:/rig/macos/finder.pkl"
+import "modulepath:/rig/macos/input.pkl"
+import "modulepath:/rig/macos/keyboard.pkl"
+import "modulepath:/rig/macos/screenshots.pkl"
+
+class Everywhere extends Resource.Composite {
+  /// Caps Lock is Control.
+  keyboardRemap: keyboard.Remap? = new { keys { ["caps_lock"] = "left_control" } }
+
+  keyRepeat: keyboard.Repeat? = new { interval = 2; initialDelay = 15 }
+
+  trackpad: input.Trackpad? = new { speed = 3; tapToClick = true; naturalScrolling = true }
+
+  mouse: input.Mouse? = new { speed = 1.5 }
+
+  finder: finder.Finder? = new { showAllExtensions = true; showPathBar = true }
+
+  /// Screenshots go to ~/Screenshots, which is created if missing.
+  screenshots: screenshots.Screenshots? = new { location = "~/Screenshots" }
+
+  /// Left, hidden, no recent apps, and the screenshots folder next to Downloads.
+  dock: dock.Dock? = new {
+    position = "left"
+    autohide = true
+    tileSize = 40
+    showRecents = false
+    folders { new Resource.DockFolder { path = "~/Screenshots"; showAs = "grid" } }
+  }
+
+  /// Rectangle with my shortcuts. Every default shortcut I don't use is cleared, so only these do anything.
+  rectangle: rectangle.Rectangle? = new {
+    launchOnLogin = true
+    automaticUpdates = true
+    allowAnyShortcut = true
+    rectangleDefaults = true
+    subsequentExecutionMode = 1
+    shortcuts {
+      ["leftHalf"] { key = "1"; modifiers { "control"; "command" } }
+      ["rightHalf"] { key = "2"; modifiers { "control"; "command" } }
+      ["firstThird"] { key = "3"; modifiers { "control"; "command" } }
+      ["centerThird"] { key = "4"; modifiers { "control"; "command" } }
+      ["lastThird"] { key = "5"; modifiers { "control"; "command" } }
+      ["centerThreeFourths"] { key = "6"; modifiers { "control"; "command" } }
+      ["maximize"] { key = "0"; modifiers { "control"; "command" } }
+      ["toggleTodo"] { key = "b"; modifiers { "control"; "option" } }
+      ["reflowTodo"] { key = "n"; modifiers { "control"; "option" } }
+      for (action in unusedRectangleDefaults) {
+        [action] = null
+      }
+    }
+  }
+
+  /// Settings without a rig module.
+  misc: Listing<Resource.Resource> = new {
+    pref("NSGlobalDomain", "AppleInterfaceStyle", "Dark")
+    // No icons on the desktop.
+    (pref("com.apple.finder", "CreateDesktop", false)) { effects { "restart:Finder" } }
+    // Force Click off, and no data detectors on a hard press.
+    pref("com.apple.AppleMultitouchTrackpad", "ForceSuppressed", true)
+    pref("com.apple.AppleMultitouchTrackpad", "ActuateDetents", 0)
+    pref("com.apple.Safari.SandboxBroker", "ShowDevelopMenu", true)
+  }
+
+  children = new Listing {
+    when (keyboardRemap != null) { keyboardRemap }
+    when (keyRepeat != null) { keyRepeat }
+    when (trackpad != null) { trackpad }
+    when (mouse != null) { mouse }
+    when (finder != null) { finder }
+    when (screenshots != null) { screenshots }
+    when (dock != null) { dock }
+    when (rectangle != null) { rectangle }
+    ...misc
+  }
+}
+
+/// Rectangle's default shortcuts (its own set, not Spectacle's) that the shortcuts above don't use. centerHalf is
+/// here because ⌃⌘6 is centerThreeFourths.
+const local unusedRectangleDefaults: List<String> = List(
+  "centerHalf", "topHalf", "bottomHalf", "topLeft", "topRight", "bottomLeft", "bottomRight",
+  "maximizeHeight", "previousDisplay", "nextDisplay", "larger", "smaller", "center", "restore",
+  "firstTwoThirds", "lastTwoThirds", "centerTwoThirds"
+)
+
+const local function pref(d: String, k: String, v: Any): Resource.Defaults = new {
+  domain = d
+  key = k
+  value = v
+}

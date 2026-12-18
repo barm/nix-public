@@ -1,0 +1,9 @@
+// A machine config using the profile, as it would sit next to a clone of this repo. rig picks this file up as
+// `machine.pkl`; check it with `rig plan examples/machine.pkl`.
+amends "modulepath:/rig/Machine.pkl"
+
+import "../profile/everywhere.pkl"
+
+resources {
+  new everywhere.Everywhere {}
+}
