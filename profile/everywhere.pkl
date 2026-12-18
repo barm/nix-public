@@ -78,6 +78,9 @@ class Everywhere extends Resource.Composite {
   /// This Mac's name in the menu bar, through SwiftBar.
   menuBarHostname: MenuBarHostname? = new {}
 
+  /// Reverse scrolling for mouse wheels only, so the trackpad keeps natural scrolling.
+  unnaturalScrollWheels: UnnaturalScrollWheels? = new {}
+
   /// Settings without a rig module.
   misc: Listing<Resource.Resource> = new {
     pref("NSGlobalDomain", "AppleInterfaceStyle", "Dark")
@@ -100,6 +103,7 @@ class Everywhere extends Resource.Composite {
     when (rectangle != null) { rectangle }
     when (shell != null) { shell }
     when (menuBarHostname != null) { menuBarHostname }
+    when (unnaturalScrollWheels != null) { unnaturalScrollWheels }
     ...misc
   }
 }
@@ -251,26 +255,72 @@ class MenuBarHostname extends Resource.Composite {
         """#
       dependsOn { "directory:\(folder)" }
     }
-    // Starts SwiftBar at login. (SwiftBar's own launch-at-login switch registers with macOS from inside the
-    // app, which a preference can't do.)
-    new Resource.File {
-      path = "~/Library/LaunchAgents/local.swiftbar.login.plist"
-      content = """
-        <?xml version="1.0" encoding="UTF-8"?>
-        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-        <plist version="1.0">
-        <dict>
-          <key>Label</key><string>local.swiftbar.login</string>
-          <key>ProgramArguments</key>
-          <array><string>/usr/bin/open</string><string>-a</string><string>SwiftBar</string></array>
-          <key>RunAtLoad</key><true/>
-        </dict>
-        </plist>
-
-        """
-      dependsOn { "app:SwiftBar" }
-    }
+    // SwiftBar's own launch-at-login switch registers with macOS from inside the app, which a preference
+    // can't do.
+    loginItem("swiftbar", "SwiftBar")
   }
+}
+
+/// [UnnaturalScrollWheels](https://github.com/ther0n/UnnaturalScrollWheels): scroll wheels scroll the traditional way
+/// while the trackpad keeps natural scrolling, plus a login item that starts it. It reads its settings at launch,
+/// and needs the Accessibility permission (System Settings → Privacy & Security → Accessibility), which macOS
+/// doesn't let a program grant.
+class UnnaturalScrollWheels extends Resource.Composite {
+  /// Reverse vertical wheel scrolling.
+  invertVertical: Boolean = true
+
+  /// Reverse horizontal wheel scrolling (tilt wheels, Shift-scroll).
+  invertHorizontal: Boolean = false
+
+  /// Scroll a fixed number of lines per wheel notch, without acceleration.
+  disableAcceleration: Boolean = true
+
+  /// Lines per notch when acceleration is off.
+  lines: Int(isBetween(1, 100)) = 3
+
+  /// Show its menu bar icon (its settings are reachable only from there).
+  showMenuBarIcon: Boolean = true
+
+  local domain = "com.theron.UnnaturalScrollWheels"
+  local function setting(k: String, v: Any): Resource.Defaults = (pref(domain, k, v)) {
+    dependsOn { "app:UnnaturalScrollWheels" }
+  }
+
+  children = new Listing {
+    new Resource.App {
+      name = "UnnaturalScrollWheels"
+      url = "https://github.com/ther0n/UnnaturalScrollWheels/releases/download/1.4.2/UnnaturalScrollWheels-1.4.2.dmg"
+      sha256 = "b75c3e5ebb13f94053e593d33f4e1019327d7cb60342214beae65aab7843eb88"
+      teamId = "VH8UL6UKQL"
+      version = "1.4.2"
+    }
+    setting("InvertVerticalScroll", invertVertical)
+    setting("InvertHorizontalScroll", invertHorizontal)
+    setting("DisableScrollAccel", disableAcceleration)
+    setting("ScrollLines", lines)
+    setting("ShowMenuBarIcon", showMenuBarIcon)
+    // Its launch-at-login checkbox registers a helper from inside the app, which a preference can't do.
+    loginItem("unnaturalscrollwheels", "UnnaturalScrollWheels")
+  }
+}
+
+/// A LaunchAgent that opens [app] at login, for apps whose own launch-at-login switch only works from their window.
+const local function loginItem(id: String, app: String): Resource.File = new {
+  path = "~/Library/LaunchAgents/local.\(id).login.plist"
+  content = """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+    <plist version="1.0">
+    <dict>
+      <key>Label</key><string>local.\(id).login</string>
+      <key>ProgramArguments</key>
+      <array><string>/usr/bin/open</string><string>-a</string><string>\(app)</string></array>
+      <key>RunAtLoad</key><true/>
+    </dict>
+    </plist>
+
+    """
+  dependsOn { "app:\(app)" }
 }
 
 /// Rectangle's default shortcuts (its own set, not Spectacle's) that the shortcuts above don't use. centerHalf is

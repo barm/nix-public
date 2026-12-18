@@ -9,6 +9,7 @@ live elsewhere and import this repo.
 - [`profile/everywhere.pkl`](profile/everywhere.pkl): Caps Lock as Control, key repeat, trackpad and mouse, Finder,
   the Dock (with a screenshots folder), screenshots in `~/Screenshots`, Rectangle with my shortcuts, zsh with the
   starship prompt (`~/.zshrc`, `~/.config/starship.toml`), the Mac's name in the menu bar (through SwiftBar),
+  UnnaturalScrollWheels (traditional scrolling for mouse wheels, natural for the trackpad),
   dark mode and a few other preferences.
 
 ## Use it on a Mac
@@ -55,6 +56,8 @@ The shell part replaces `~/.zshrc` (rig backs up the old one and puts it back if
 machine-specific lines in `shell { extra = "..." }`, or set `shell = null` to leave your shell alone.
 
 After the first apply, open SwiftBar once (or log out and in) to see the Mac's name in the menu bar.
+
+UnnaturalScrollWheels asks for the Accessibility permission on first launch; it does nothing until granted.
 
 Rectangle needs the Accessibility permission (System Settings → Privacy & Security → Accessibility), which macOS
 doesn't let a program grant. Quit and reopen it after an apply that changes its settings.
