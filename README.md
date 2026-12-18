@@ -5,7 +5,7 @@ The shareable half of my Mac setup: preferences I want on every Mac, with nothin
 live elsewhere and import this repo.
 
 - [`flake.nix`](flake.nix): the `tools` package, the command-line tools every Mac gets: git, vim, curl, jq, pkl,
-  rig (built from source), starship and the zsh plugins. Plain Nix, no nix-darwin.
+  rig (from its GitHub release), starship and the zsh plugins. Plain Nix, no nix-darwin.
 - [`profile/everywhere.pkl`](profile/everywhere.pkl): Caps Lock as Control, key repeat, trackpad and mouse, Finder,
   the Dock (with a screenshots folder), screenshots in `~/Screenshots`, Rectangle with my shortcuts, zsh with the
   starship prompt (`~/.zshrc`, `~/.config/starship.toml`), the Mac's name in the menu bar (through SwiftBar),

@@ -1,20 +1,37 @@
-# rig, built from a barm/rig source tree. The version comes from its Cargo.toml.
-{ lib, rustPlatform, rigSrc }:
+# rig from its GitHub release: the arm64 binary barm/rig's release workflow builds, tests and attests
+# (ad-hoc signed, like any arm64 build). No Rust toolchain needed.
+#
+# To update: set version, and hash to the release's .sha256 file in SRI form:
+#   nix hash convert --hash-algo sha256 --to sri "$(curl -fsSL <tarball URL>.sha256 | cut -d' ' -f1)"
+{ lib, stdenvNoCC, fetchurl }:
 
-rustPlatform.buildRustPackage {
+stdenvNoCC.mkDerivation rec {
   pname = "rig";
-  version = (lib.importTOML "${rigSrc}/Cargo.toml").package.version;
+  version = "0.2.0";
 
-  src = rigSrc;
-  cargoLock.lockFile = "${rigSrc}/Cargo.lock";
+  src = fetchurl {
+    url = "https://github.com/barm/rig/releases/download/v${version}/rig-aarch64-apple-darwin.tar.gz";
+    hash = "sha256-2hlZWu5aaoTGOGb2G5CBdSvDR/2hbUffdmVy6LpOl0c=";
+  };
 
-  # No framework buildInputs: the default Darwin SDK ships every framework rig links.
+  sourceRoot = ".";
+
+  installPhase = ''
+    runHook preInstall
+    install -Dm755 rig $out/bin/rig
+    install -Dm644 -t $out/share/doc/rig README.md LICENSE-MIT LICENSE-APACHE
+    runHook postInstall
+  '';
+
+  # Leave the binary as released: stripping would invalidate its code signature.
+  dontFixup = true;
 
   meta = with lib; {
     description = "Declarative configuration for Macs, in Pkl";
     homepage = "https://github.com/barm/rig";
     license = with licenses; [ mit asl20 ];
     platforms = [ "aarch64-darwin" ];
+    sourceProvenance = [ sourceTypes.binaryNativeCode ];
     mainProgram = "rig";
   };
 }
