@@ -8,7 +8,8 @@ live elsewhere and import this repo.
   rig (built from source), starship and the zsh plugins. Plain Nix, no nix-darwin.
 - [`profile/everywhere.pkl`](profile/everywhere.pkl): Caps Lock as Control, key repeat, trackpad and mouse, Finder,
   the Dock (with a screenshots folder), screenshots in `~/Screenshots`, Rectangle with my shortcuts, zsh with the
-  starship prompt (`~/.zshrc`, `~/.config/starship.toml`), dark mode and a few other preferences.
+  starship prompt (`~/.zshrc`, `~/.config/starship.toml`), the Mac's name in the menu bar (through SwiftBar),
+  dark mode and a few other preferences.
 
 ## Use it on a Mac
 
@@ -52,6 +53,8 @@ rig's built-in library. `git pull` picks up changes; `rig plan` shows what they 
 
 The shell part replaces `~/.zshrc` (rig backs up the old one and puts it back if you remove the part); keep
 machine-specific lines in `shell { extra = "..." }`, or set `shell = null` to leave your shell alone.
+
+After the first apply, open SwiftBar once (or log out and in) to see the Mac's name in the menu bar.
 
 Rectangle needs the Accessibility permission (System Settings → Privacy & Security → Accessibility), which macOS
 doesn't let a program grant. Quit and reopen it after an apply that changes its settings.
