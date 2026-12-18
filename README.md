@@ -10,6 +10,7 @@ live elsewhere and import this repo.
   the Dock (with a screenshots folder), screenshots in `~/Screenshots`, Rectangle with my shortcuts, zsh with the
   starship prompt (`~/.zshrc`, `~/.config/starship.toml`), the Mac's name in the menu bar (through SwiftBar),
   UnnaturalScrollWheels (traditional scrolling for mouse wheels, natural for the trackpad),
+  the Antigravity CLI (`agy`, through Google's installer; it updates itself),
   dark mode and a few other preferences.
 
 ## Use it on a Mac

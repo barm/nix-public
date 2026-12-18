@@ -81,6 +81,9 @@ class Everywhere extends Resource.Composite {
   /// Reverse scrolling for mouse wheels only, so the trackpad keeps natural scrolling.
   unnaturalScrollWheels: UnnaturalScrollWheels? = new {}
 
+  /// The Antigravity CLI (`agy`).
+  antigravity: Antigravity? = new {}
+
   /// Settings without a rig module.
   misc: Listing<Resource.Resource> = new {
     pref("NSGlobalDomain", "AppleInterfaceStyle", "Dark")
@@ -104,6 +107,7 @@ class Everywhere extends Resource.Composite {
     when (shell != null) { shell }
     when (menuBarHostname != null) { menuBarHostname }
     when (unnaturalScrollWheels != null) { unnaturalScrollWheels }
+    when (antigravity != null) { antigravity }
     ...misc
   }
 }
@@ -183,6 +187,9 @@ class Shell extends Resource.Composite {
       path = "~/.zshrc"
       content = #"""
         # Written by rig from the nix-public profile (profile/everywhere.pkl); edit it there.
+
+        # User-level installs (e.g. the Antigravity CLI) go in ~/.local/bin.
+        export PATH="$HOME/.local/bin:$PATH"
 
         # The Nix profile with the tools package: plain Nix, or nix-darwin's system profile.
         for p in "$HOME/.nix-profile" /run/current-system/sw; do
@@ -301,6 +308,28 @@ class UnnaturalScrollWheels extends Resource.Composite {
     setting("ShowMenuBarIcon", showMenuBarIcon)
     // Its launch-at-login checkbox registers a helper from inside the app, which a preference can't do.
     loginItem("unnaturalscrollwheels", "UnnaturalScrollWheels")
+  }
+}
+
+/// The [Antigravity](https://antigravity.google) CLI, `agy`, installed with Google's own installer into ~/.local/bin
+/// (on PATH through [Shell]). The installer checks the download's SHA-512 against Google's release manifest, and
+/// `agy` updates itself after that, so there is no version to pin here: rig only installs it when it's missing.
+///
+/// The installer ends by running `agy install`, which sets up the shell environment. If that edits ~/.zshrc, the
+/// next `rig plan` shows it and `rig apply` puts the profile's version back; ~/.local/bin is already on its PATH.
+class Antigravity extends Resource.Composite {
+  /// Where `agy` goes.
+  dir: String = "~/.local/bin"
+
+  local absDir = dir.replaceFirst("~", "$HOME")
+
+  children = new Listing {
+    new Resource.Command {
+      name = "antigravity-cli"
+      check = #"[ -x "\#(absDir)/agy" ]"#
+      apply = #"curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir "\#(absDir)""#
+      undo = #"rm -f "\#(absDir)/agy""#
+    }
   }
 }
 
