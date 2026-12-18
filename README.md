@@ -4,13 +4,25 @@ The shareable half of my Mac setup: preferences I want on every Mac, with nothin
 [rig](https://github.com/barm/rig) configs in [Pkl](https://pkl-lang.org). Machine-specific and private settings
 live elsewhere and import this repo.
 
+- [`flake.nix`](flake.nix): the `tools` package, the command-line tools every Mac gets: git, vim, curl, jq, pkl,
+  rig (built from source), starship and the zsh plugins. Plain Nix, no nix-darwin.
 - [`profile/everywhere.pkl`](profile/everywhere.pkl): Caps Lock as Control, key repeat, trackpad and mouse, Finder,
-  the Dock (with a screenshots folder), screenshots in `~/Screenshots`, Rectangle with my shortcuts, dark mode and a
-  few other preferences.
+  the Dock (with a screenshots folder), screenshots in `~/Screenshots`, Rectangle with my shortcuts, zsh with the
+  starship prompt (`~/.zshrc`, `~/.config/starship.toml`), dark mode and a few other preferences.
 
 ## Use it on a Mac
 
-Needs rig 0.2.0 or later (see rig's README for the install) and the `pkl` CLI.
+Install [Nix](https://determinate.systems/nix-installer/), then the tools (this includes rig and pkl):
+
+```sh
+nix profile install "https://github.com/barm/nix-public/archive/main.tar.gz#tools"
+nix profile upgrade --all   # later, to update
+```
+
+The archive URL is needed because this is a SHA-256 git repository, which Nix's `github:` shorthand can't pin.
+Without Nix, install rig from its releases and pkl separately; the shell part then finds no plugins and skips them.
+
+Then the settings:
 
 ```sh
 git clone https://github.com/barm/nix-public.git ~/Developer/barm/nix-public
@@ -24,6 +36,7 @@ resources {
     // Per-machine changes, for example:
     //   trackpad { speed = 2 }   change one value
     //   mouse = null             leave this part unmanaged
+    //   shell { extra = "export EDITOR=vim" }
     //   rectangle { shortcuts { ["maximize"] = new { key = "m"; modifiers { "control"; "command" } } } }
   }
 }
@@ -36,6 +49,9 @@ To replace a shortcut, use `= new { ... }`: amending one with `{ ... }` adds to 
 
 Import the profile by file path from a clone, not by URL: Pkl does not let a module fetched over HTTPS import
 rig's built-in library. `git pull` picks up changes; `rig plan` shows what they would do.
+
+The shell part replaces `~/.zshrc` (rig backs up the old one and puts it back if you remove the part); keep
+machine-specific lines in `shell { extra = "..." }`, or set `shell = null` to leave your shell alone.
 
 Rectangle needs the Accessibility permission (System Settings → Privacy & Security → Accessibility), which macOS
 doesn't let a program grant. Quit and reopen it after an apply that changes its settings.
