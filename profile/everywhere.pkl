@@ -71,6 +71,10 @@ class Everywhere extends Resource.Composite {
     }
   }
 
+  /// zsh with the starship prompt and plugins from the Nix `tools` package (flake.nix): `~/.zshrc` and
+  /// `~/.config/starship.toml`. An existing `~/.zshrc` is backed up and put back if this is removed.
+  shell: Shell? = new {}
+
   /// Settings without a rig module.
   misc: Listing<Resource.Resource> = new {
     pref("NSGlobalDomain", "AppleInterfaceStyle", "Dark")
@@ -91,7 +95,111 @@ class Everywhere extends Resource.Composite {
     when (screenshots != null) { screenshots }
     when (dock != null) { dock }
     when (rectangle != null) { rectangle }
+    when (shell != null) { shell }
     ...misc
+  }
+}
+
+/// zsh: `~/.zshrc` and the starship prompt's `~/.config/starship.toml`.
+class Shell extends Resource.Composite {
+  /// Aliases, by name. The defaults are the oh-my-zsh git shortcuts.
+  aliases: Mapping<String, String> = new {
+    ["gst"] = "git status"
+    ["gss"] = "git status -s"
+    ["ga"] = "git add"
+    ["gaa"] = "git add --all"
+    ["gc"] = "git commit -v"
+    ["gcm"] = "git commit -m"
+    ["gca"] = "git commit -v -a"
+    ["gco"] = "git checkout"
+    ["gcb"] = "git checkout -b"
+    ["gb"] = "git branch"
+    ["gd"] = "git diff"
+    ["gds"] = "git diff --staged"
+    ["gl"] = "git pull"
+    ["gp"] = "git push"
+    ["gpf"] = "git push --force-with-lease"
+    ["gf"] = "git fetch"
+    ["gm"] = "git merge"
+    ["grb"] = "git rebase"
+    ["glog"] = "git log --oneline --decorate --graph"
+    ["glg"] = "git log --stat"
+    ["gsta"] = "git stash push"
+    ["gstp"] = "git stash pop"
+    ["grh"] = "git reset"
+    ["grhh"] = "git reset --hard"
+  }
+
+  /// Extra lines at the end of `~/.zshrc`.
+  extra: String = ""
+
+  /// The prompt: user@host always, the directory, git branch and status, and how long slow commands took.
+  starship: String = #"""
+    add_newline = false
+    format = "$username$hostname$directory$git_branch$git_status$cmd_duration$character"
+
+    [username]
+    show_always = true
+    format = "[$user]($style)@"
+    style_user = "bold blue"
+
+    [hostname]
+    ssh_only = false
+    format = "[$hostname]($style) "
+    style = "bold green"
+
+    [directory]
+    truncation_length = 4
+    truncate_to_repo = false
+
+    [git_branch]
+    format = "[$branch]($style) "
+
+    [git_status]
+    format = "([$all_status$ahead_behind]($style) )"
+
+    [cmd_duration]
+    min_time = 2000
+    format = "took [$duration]($style) "
+
+    [character]
+    success_symbol = "[%](bold green)"
+    error_symbol = "[%](bold red)"
+
+    """#
+
+  local aliasLines = aliases.toMap().entries.map((e) -> "alias \(e.key)='\(e.value)'").join("\n")
+
+  children = new Listing {
+    new Resource.File {
+      path = "~/.zshrc"
+      content = #"""
+        # Written by rig from the nix-public profile (profile/everywhere.pkl); edit it there.
+
+        # The Nix profile with the tools package: plain Nix, or nix-darwin's system profile.
+        for p in "$HOME/.nix-profile" /run/current-system/sw; do
+          if [ -d "$p/share/zsh-autosuggestions" ]; then nix_share="$p/share"; break; fi
+        done
+
+        [ -n "$nix_share" ] && fpath=("$nix_share/zsh/site-functions" $fpath)
+        # Nix profile dirs trip compinit's insecure-directory check; trust them (-u).
+        autoload -U compinit && compinit -u
+
+        command -v starship >/dev/null && eval "$(starship init zsh)"
+
+        \#(aliasLines)
+
+        if [ -n "$nix_share" ]; then
+          source "$nix_share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+          # syntax-highlighting must be sourced last
+          source "$nix_share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+        fi
+        unset p nix_share
+        \#(extra)
+
+        """#
+    }
+    new Resource.File { path = "~/.config/starship.toml"; content = starship }
   }
 }
 
