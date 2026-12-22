@@ -23,6 +23,9 @@
         # rig from its GitHub release (pkgs/rig: version and hash live there).
         rig = pkgs.callPackage ./pkgs/rig { };
 
+        # Bambu Lab's slicer, app and command line. Not part of `tools`: install it where it's wanted.
+        bambu-studio = pkgs.callPackage ./pkgs/bambu-studio { };
+
         # Everything a Mac gets. The zsh plugins and starship are used by the shell config the rig profile
         # writes (profile/everywhere.pkl, Everywhere.shell); pkl is rig's config language.
         tools = pkgs.buildEnv {
