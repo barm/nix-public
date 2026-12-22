@@ -6,6 +6,8 @@ live elsewhere and import this repo.
 
 - [`flake.nix`](flake.nix): the `tools` package, the command-line tools every Mac gets: git, vim, curl, jq, pkl,
   rig (from its GitHub release), starship and the zsh plugins. Plain Nix, no nix-darwin.
+- [`pkgs/bambu-studio`](pkgs/bambu-studio/default.nix): Bambu Studio from its official Mac release, not part of `tools`:
+  `nix profile install "https://github.com/barm/nix-public/archive/main.tar.gz#bambu-studio"`.
 - [`profile/everywhere.pkl`](profile/everywhere.pkl): Caps Lock as Control, key repeat, trackpad and mouse, Finder,
   the Dock (with a screenshots folder), screenshots in `~/Screenshots`, Rectangle with my shortcuts, zsh with the
   starship prompt (`~/.zshrc`, `~/.config/starship.toml`), the Mac's name in the menu bar (through SwiftBar),
