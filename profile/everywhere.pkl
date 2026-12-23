@@ -247,6 +247,7 @@ class MenuBarHostname extends Resource.Composite {
       value = folder
       expandHome = true
       dependsOn { "app:SwiftBar"; "directory:\(folder)" }
+      effects { "relaunch:SwiftBar" }
     }
     new Resource.File {
       path = "\(folder)/hostname.\(refresh).sh"
@@ -291,6 +292,7 @@ class UnnaturalScrollWheels extends Resource.Composite {
   local domain = "com.theron.UnnaturalScrollWheels"
   local function setting(k: String, v: Any): Resource.Defaults = (pref(domain, k, v)) {
     dependsOn { "app:UnnaturalScrollWheels" }
+    effects { "relaunch:UnnaturalScrollWheels" }
   }
 
   children = new Listing {
