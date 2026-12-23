@@ -84,9 +84,11 @@ class Everywhere extends Resource.Composite {
   /// The Antigravity CLI (`agy`).
   antigravity: Antigravity? = new {}
 
+  /// Dark mode, or `"auto"`: macOS switches between Light and Dark by time of day.
+  appearance: ("dark"|"auto")? = "dark"
+
   /// Settings without a rig module.
   misc: Listing<Resource.Resource> = new {
-    pref("NSGlobalDomain", "AppleInterfaceStyle", "Dark")
     // No icons on the desktop.
     (pref("com.apple.finder", "CreateDesktop", false)) { effects { "restart:Finder" } }
     // Force Click off, and no data detectors on a hard press.
@@ -108,6 +110,8 @@ class Everywhere extends Resource.Composite {
     when (menuBarHostname != null) { menuBarHostname }
     when (unnaturalScrollWheels != null) { unnaturalScrollWheels }
     when (antigravity != null) { antigravity }
+    when (appearance == "dark") { pref("NSGlobalDomain", "AppleInterfaceStyle", "Dark") }
+    when (appearance == "auto") { pref("NSGlobalDomain", "AppleInterfaceStyleSwitchesAutomatically", true) }
     ...misc
   }
 }
