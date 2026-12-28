@@ -1,13 +1,11 @@
-# The shareable half of the Mac setup, as a Nix flake: the command-line tools every Mac gets, including rig
-# from its GitHub release. Installed with plain Nix (no nix-darwin):
+# Packages, nix-darwin modules and rig modules for any Mac. Nothing here configures a machine: a config of your own
+# imports what it wants and switches it on (README.md).
 #
-#   nix profile install "https://github.com/barm/nix-public/archive/main.tar.gz#tools"
-#   nix profile upgrade --all
-#
-# This is a SHA-256 git repository, which Nix's github: fetcher can't pin, so it is fetched as an archive
-# tarball. Flake commands on a clone need a path: reference (`--flake path:$PWD`).
+# This is a SHA-256 git repository, which Nix's github: fetcher can't pin, so fetch it as an archive tarball:
+#   https://github.com/barm/nix-public/archive/<commit>.tar.gz
+# Flake commands on a clone need a path: reference (`--flake path:$PWD`).
 {
-  description = "Command-line tools for every Mac, and rig";
+  description = "Packages, nix-darwin modules and rig modules for Macs";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.11";
@@ -23,26 +21,19 @@
         # rig from its GitHub release (pkgs/rig: version and hash live there).
         rig = pkgs.callPackage ./pkgs/rig { };
 
-        # Everything a Mac gets. The zsh plugins and starship are used by the shell config the rig profile
-        # writes (profile/everywhere.pkl, Everywhere.shell); pkl is rig's config language.
-        tools = pkgs.buildEnv {
-          name = "tools";
-          paths = with pkgs; [
-            git
-            vim
-            curl
-            jq
-            pkl
-            self.packages.${system}.rig
-            starship
-            zsh-autosuggestions
-            zsh-syntax-highlighting
-            zsh-completions
-          ];
-          pathsToLink = [ "/bin" "/share" ];
-        };
+        # Sapling (sl), from Meta's release build.
+        sapling = pkgs.callPackage ./pkgs/sapling { };
 
-        default = self.packages.${system}.tools;
+        # kicad-cli on PATH, from the installed KiCad app.
+        kicad-cli = pkgs.callPackage ./pkgs/kicad-cli { };
+      };
+
+      # nix-darwin modules. Importing one changes nothing until its option is set.
+      darwinModules = {
+        power = ./modules/power.nix;
+        screen-sharing = ./modules/screen-sharing.nix;
+        silent-audio = ./modules/silent-audio.nix;
+        tailscale = ./modules/tailscale.nix;
       };
     };
 }
