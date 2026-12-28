@@ -7,11 +7,11 @@
 
 stdenvNoCC.mkDerivation rec {
   pname = "rig";
-  version = "0.3.0";
+  version = "0.3.1";
 
   src = fetchurl {
     url = "https://github.com/barm/rig/releases/download/v${version}/rig-aarch64-apple-darwin.tar.gz";
-    hash = "sha256-pcVFGmHRYqkhT+GPIGCVy1S4yT3Bb0xIo4wEXRdB+TE=";
+    hash = "sha256-qGy2oa1kBl53IDznaRg1w0CUobaEh7qtmqNILCbVb2E=";
   };
 
   sourceRoot = ".";
