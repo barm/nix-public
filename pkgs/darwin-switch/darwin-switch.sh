@@ -2,13 +2,18 @@ usage() {
   cat <<'USAGE'
 Build a Mac's nix-darwin system from the flake in this repo, show what changes, ask, activate.
 
-  darwin-switch [--hostname MAC] [--config NAME] [--github-token-command COMMAND]
+  darwin-switch [--hostname MAC] [--config NAME]
 
   --hostname MAC   which Mac to switch; default: this one. Another Mac is built here, sent over SSH and activated
                    there, and gets only what is committed and on the default branch. A plain name is reached as
                    MAC.local; anything with a dot or a user (user@studio.example) is used as it is.
   --config NAME    which darwinConfigurations entry it gets; default: the one with the Mac's own name
-  --github-token-command COMMAND   prints a GitHub token, for private inputs
+
+An optional darwin-switch.json at the top of the repo:
+
+  { "githubTokenCommand": "...",   prints a GitHub token, for private inputs
+    "afterSwitch": "..." }         runs here once the Mac has this system, with its name in $DARWIN_SWITCH_HOSTNAME and,
+                                   for another Mac, what to give ssh in $DARWIN_SWITCH_ADDRESS
 
 Undo, on the Mac itself: sudo darwin-rebuild --rollback
 USAGE
@@ -19,14 +24,13 @@ host=$here
 config=
 while [ $# -gt 0 ]; do
   case "$1" in
-    --hostname|--config|--github-token-command) [ -n "${2:-}" ] || die "$1 needs a value" ;;
+    --hostname|--config) [ -n "${2:-}" ] || die "$1 needs a value" ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 1 ;;
   esac
   case "$1" in
     --hostname) host=$2 ;;
     --config) config=$2 ;;
-    --github-token-command) github_token "$2" ;;
   esac
   shift 2
 done
@@ -53,6 +57,8 @@ if [ -n "$address" ]; then
     || die "the Mac at $address is called $name, not $host; to switch it anyway, say what it gets with --config"
 fi
 config=${config:-$host}
+token_command=$(setting githubTokenCommand)
+[ -z "$token_command" ] || github_token "$token_command"
 entries=$(nix eval --raw "path:$work/src#darwinConfigurations" \
   --apply 'c: builtins.concatStringsSep "\n" (builtins.attrNames c)') || die "can't read the flake's darwinConfigurations"
 printf '%s\n' "$entries" | grep -qxF -- "$config" \
@@ -63,7 +69,12 @@ sys=$(readlink "$work/result")
 
 # The commit each Mac was last switched to, kept in this clone.
 seen=refs/darwin-switch/$host
-switched() { git update-ref "$seen" HEAD; }
+switched() {
+  git update-ref "$seen" HEAD
+  local after
+  after=$(setting afterSwitch)
+  [ -z "$after" ] || DARWIN_SWITCH_HOSTNAME=$host DARWIN_SWITCH_ADDRESS=$address sh -c "$after"
+}
 
 if [ "$(on 'readlink /run/current-system')" = "$sys" ]; then
   echo "$host already runs this system; nothing to switch."

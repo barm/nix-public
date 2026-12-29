@@ -34,7 +34,26 @@ darwin-update nixpkgs            # only this input
 The change list has packages added, removed and rebuilt at the same version, and the lines that changed in service
 plists and scripts. A Mac gets the `darwinConfigurations` entry with its own name; `--config NAME` picks another one. Another Mac only gets
 commits that are on the default branch, and only if it really has the name you gave. Both commands work with SHA-256
-repos, which Nix can't open itself, and take `--github-token-command` for private inputs.
+repos, which Nix can't open itself.
+
+Install them with `nix-public.packages.aarch64-darwin.darwin-switch` in `environment.systemPackages`. For the first
+switch, before they are installed:
+
+```sh
+nix run "https://github.com/barm/nix-public/archive/main.tar.gz#darwin-switch"
+```
+
+What is particular to your Macs goes in an optional `darwin-switch.json` at the top of the repo:
+
+```json
+{
+  "githubTokenCommand": "gh auth token",
+  "afterSwitch": "scripts/after-switch"
+}
+```
+
+The first prints a token for private inputs. The second runs once a Mac has the system, with its name in
+`$DARWIN_SWITCH_HOSTNAME` and, for another Mac, its SSH address in `$DARWIN_SWITCH_ADDRESS`.
 
 They sit on top of the usual commands and share their state:
 
