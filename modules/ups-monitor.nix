@@ -4,7 +4,8 @@
 # It shuts down when the other machine says it is about to, when the battery is low, or when the other machine disappears
 # while the power is out. A short outage, or losing contact while the power is on, does nothing.
 #
-# `upsc <ups>` shows the status. `sudo upsmon -c fsd` is a real shutdown.
+# `upsc <ups>` shows the status. `sudo pkill -USR1 -u nobody upsmon` makes it shut down for real, as a test. (`upsmon -c fsd`
+# needs a PID file, and it writes none in the foreground.)
 { config, lib, pkgs, ... }:
 
 let
