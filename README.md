@@ -12,12 +12,37 @@ wants and switches it on.
 | `sapling` | Sapling (`sl`), from Meta's release build |
 | `kicad-cli` | puts the installed KiCad app's command on `PATH` |
 | `matter-server` | the Open Home Foundation's Matter server, for Home Assistant; nixpkgs has it for Linux only |
+| `darwin-switch` | the commands `darwin-switch` and `darwin-update`, see [Switching](#switching) |
 
 ```sh
 nix profile install "https://github.com/barm/nix-public/archive/main.tar.gz#rig"
 ```
 
 The archive URL is needed because this is a SHA-256 git repository, which Nix's `github:` shorthand can't pin.
+
+## Switching
+
+For Macs with nix-darwin. Run them in the repo that has your flake:
+
+```sh
+darwin-switch                  # build this Mac's system, show what changes, ask, activate
+darwin-switch --target studio  # the same for another Mac: built here, sent over SSH, activated there
+darwin-update                  # newer versions of every flake input; then switch
+darwin-update nixpkgs          # only this input
+```
+
+The change list has packages added, removed and rebuilt at the same version, and the lines that changed in service
+plists and scripts. Another Mac only gets commits that are on the default branch. Both commands work with SHA-256
+repos, which Nix can't open itself, and take `--github-token-command` for private inputs.
+
+They sit on top of the usual commands and share their state:
+
+| Command | Changes |
+|---|---|
+| `darwin-update` | versions in the lock file, like `nix flake update`; also moves GitHub archive links |
+| `darwin-switch` | the whole Mac's setup, like `darwin-rebuild switch`, plus the preview, the question and `--target` |
+| `darwin-rebuild --rollback`, `--list-generations` | the same system profile, so they work as always |
+| `nix profile upgrade` | only your user's own packages; for Macs without nix-darwin |
 
 ## nix-darwin modules
 
