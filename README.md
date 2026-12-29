@@ -1,7 +1,7 @@
 # nix-public
 
-Building blocks for setting up Macs with [Nix](https://nixos.org), [nix-darwin](https://github.com/nix-darwin/nix-darwin)
-and [rig](https://github.com/barm/rig). Nothing here configures a machine by itself: your own config imports what it
+Building blocks for setting up Macs with [Nix](https://nixos.org) and
+[nix-darwin](https://github.com/nix-darwin/nix-darwin). Nothing here configures a machine by itself: your own config imports what it
 wants and switches it on.
 
 ## Packages
@@ -67,31 +67,4 @@ silentAudio.enable = true;
 
 ## rig modules
 
-In [`rig/`](rig), one [Pkl](https://pkl-lang.org) class per file. The options are documented in each file.
-
-| Class | What it does |
-|---|---|
-| `shell.Shell` | `~/.zshrc` with plugins, aliases and a starship prompt |
-| `menuBarHostname.MenuBarHostname` | the Mac's name in the menu bar, through SwiftBar |
-| `unnaturalScrollWheels.UnnaturalScrollWheels` | traditional scrolling for mouse wheels, natural for the trackpad |
-| `vicinae.Vicinae` | the Vicinae launcher, optionally in place of Spotlight |
-| `lockAtLogin.LockAtLogin` | log in automatically, then lock the screen |
-| `loginItem.LoginItem` | open an app at every login |
-| `antigravity.Antigravity` | the Antigravity CLI, `agy` |
-
-```pkl
-amends "modulepath:/rig/Machine.pkl"
-import "path/to/nix-public/rig/shell.pkl"
-
-resources {
-  new shell.Shell { aliases { ["gst"] = "git status" } }
-}
-```
-
-Import them by file path from a clone, not by URL: Pkl does not let a module fetched over HTTPS import rig's built-in
-library.
-
-- **`Shell`** replaces `~/.zshrc`; rig backs up the old one, and puts it back if you remove the class.
-- **`MenuBarHostname`:** open SwiftBar once after the first apply, or log out and in.
-- **`UnnaturalScrollWheels`** and pasting from **`Vicinae`** need the Accessibility permission (System Settings →
-  Privacy & Security → Accessibility), which macOS doesn't let a program grant.
+They moved into [rig](https://github.com/barm/rig#modules) itself, since version 0.4.0.
