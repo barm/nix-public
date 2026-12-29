@@ -30,6 +30,9 @@
         # The Matter server that Home Assistant uses, for macOS.
         matter-server = pkgs.callPackage ./pkgs/matter-server { };
 
+        # Follow a UPS that another machine watches: upsmon and upsc, without the rest of NUT.
+        nut-client = pkgs.callPackage ./pkgs/nut-client { };
+
         # darwin-switch and darwin-update, for Macs with nix-darwin.
         darwin-switch = pkgs.callPackage ./pkgs/darwin-switch { };
       };
