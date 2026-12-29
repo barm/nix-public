@@ -2,19 +2,23 @@ usage() {
   cat <<'USAGE'
 Move the flake's inputs to newer versions. Changes only flake.lock (and archive links in flake.nix); then switch.
 
-  darwin-update [--github-token-command COMMAND] [INPUT...]     all inputs, or only these
+  darwin-update [INPUT...]     all inputs, or only these
+
+Reads githubTokenCommand from darwin-switch.json, like darwin-switch.
 USAGE
 }
 
 inputs=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    --github-token-command) [ $# -ge 2 ] || die "$1 needs a command"; github_token "$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     -*) usage >&2; exit 1 ;;
     *) inputs+=("$1"); shift ;;
   esac
 done
+
+token_command=$(setting githubTokenCommand)
+[ -z "$token_command" ] || github_token "$token_command"
 
 known=$(nix eval --impure --raw --expr \
   "builtins.concatStringsSep \"\\n\" (builtins.attrNames (import $work/src/flake.nix).inputs)") \

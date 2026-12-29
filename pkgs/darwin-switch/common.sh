@@ -20,6 +20,12 @@ root=$(git rev-parse --show-toplevel) || die "run this in the Git repo with your
 cd "$root"
 [ -f flake.nix ] || die "no flake.nix in $root"
 
+# setting NAME: its value from the repo's darwin-switch.json, or nothing.
+setting() { if [ -f darwin-switch.json ]; then plutil -extract "$1" raw -o - darwin-switch.json 2>/dev/null || true; fi; }
+if [ -f darwin-switch.json ]; then
+  plutil -convert xml1 -o /dev/null darwin-switch.json || die "darwin-switch.json is not valid JSON"
+fi
+
 # Nix can't open a SHA-256 Git repo, so build a plain copy of the working tree: tracked and new files, uncommitted
 # edits included, ignored files left out.
 work=$(mktemp -d)
