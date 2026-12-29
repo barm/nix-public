@@ -18,7 +18,7 @@ let
     RUN_AS_USER nobody
     POLLFREQ 5
     POLLFREQALERT 5
-    DEADTIME 15
+    DEADTIME ${toString cfg.lostContactSeconds}
     FINALDELAY 0
   '';
 in
@@ -38,6 +38,11 @@ in
     password = lib.mkOption {
       type = lib.types.str;
       description = "Its password. Anyone on this Mac can read it in the Nix store, so use one that is for nothing else.";
+    };
+    lostContactSeconds = lib.mkOption {
+      type = lib.types.ints.between 15 600;
+      default = 15;
+      description = "How long the other machine may be unreachable during an outage before this Mac shuts down.";
     };
     logFile = lib.mkOption {
       type = lib.types.str;
