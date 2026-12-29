@@ -1,11 +1,11 @@
-# Packages, nix-darwin modules and rig modules for any Mac. Nothing here configures a machine: a config of your own
+# Packages and nix-darwin modules for any Mac. Nothing here configures a machine: a config of your own
 # imports what it wants and switches it on (README.md).
 #
 # This is a SHA-256 git repository, which Nix's github: fetcher can't pin, so fetch it as an archive tarball:
 #   https://github.com/barm/nix-public/archive/<commit>.tar.gz
 # Flake commands on a clone need a path: reference (`--flake path:$PWD`).
 {
-  description = "Packages, nix-darwin modules and rig modules for Macs";
+  description = "Packages and nix-darwin modules for Macs";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.11";
