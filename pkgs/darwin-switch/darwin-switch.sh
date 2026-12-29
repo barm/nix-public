@@ -2,11 +2,12 @@ usage() {
   cat <<'USAGE'
 Build a Mac's nix-darwin system from the flake in this repo, show what changes, ask, activate.
 
-  darwin-switch [--target MAC] [--address HOST] [--github-token-command COMMAND]
+  darwin-switch [--hostname MAC] [--config NAME] [--github-token-command COMMAND]
 
-  --target MAC     which darwinConfigurations entry; default: this Mac, by its local hostname. Another Mac is built
-                   here, sent over SSH and activated there, and gets only what is committed and on the default branch.
-  --address HOST   how SSH reaches the other Mac; default: MAC.local
+  --hostname MAC   which Mac to switch; default: this one. Another Mac is built here, sent over SSH and activated
+                   there, and gets only what is committed and on the default branch. A plain name is reached as
+                   MAC.local; anything with a dot or a user (user@studio.example) is used as it is.
+  --config NAME    which darwinConfigurations entry it gets; default: the one with the Mac's own name
   --github-token-command COMMAND   prints a GitHub token, for private inputs
 
 Undo, on the Mac itself: sudo darwin-rebuild --rollback
@@ -14,26 +15,30 @@ USAGE
 }
 
 here=$(scutil --get LocalHostName)
-target=$here
-address=
+host=$here
+config=
 while [ $# -gt 0 ]; do
   case "$1" in
-    --target|--address|--github-token-command) [ $# -ge 2 ] || die "$1 needs a value" ;;
+    --hostname|--config|--github-token-command) [ -n "${2:-}" ] || die "$1 needs a value" ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 1 ;;
   esac
   case "$1" in
-    --target) target=$2 ;;
-    --address) address=$2 ;;
+    --hostname) host=$2 ;;
+    --config) config=$2 ;;
     --github-token-command) github_token "$2" ;;
   esac
   shift 2
 done
-if [ "$target" = "$here" ]; then address=; else address=${address:-$target.local}; fi
+case "$host" in
+  "$here"|"$here.local") host=$here; address= ;;
+  *.*|*@*) address=$host; host=${host#*@}; host=${host%%.*} ;;
+  *) address=$host.local ;;
+esac
 
-# on COMMAND: run it on the target Mac, as you. on_input COMMAND: the same, with this script's input. Only where that is
+# on COMMAND: run it on that Mac, as you. on_input COMMAND: the same, with this script's input. Only where that is
 # wanted: ssh would otherwise swallow the answer to the question below.
-on_input() { if [ -n "$address" ]; then ssh "$address" "$1"; else sh -c "$1"; fi; }
+on_input() { if [ -n "$address" ]; then ssh -o ConnectTimeout=10 "$address" "$1"; else sh -c "$1"; fi; }
 on() { on_input "$1" < /dev/null; }
 
 if [ -n "$address" ]; then
@@ -42,18 +47,26 @@ if [ -n "$address" ]; then
   git fetch -q origin "${branch#origin/}"
   [ "$(git rev-parse HEAD)" = "$(git rev-parse "$branch")" ] \
     || die "not on the latest $branch; run: git switch ${branch#origin/} && git pull"
-  on true || die "can't reach $address"
+  name=$(on 'scutil --get LocalHostName') || die "can't reach $address"
+  # A name can lead to another Mac than the one meant. With --config you said yourself what it should get.
+  [ -n "$config" ] || [ "$name" = "$host" ] \
+    || die "the Mac at $address is called $name, not $host; to switch it anyway, say what it gets with --config"
 fi
+config=${config:-$host}
+entries=$(nix eval --raw "path:$work/src#darwinConfigurations" \
+  --apply 'c: builtins.concatStringsSep "\n" (builtins.attrNames c)') || die "can't read the flake's darwinConfigurations"
+printf '%s\n' "$entries" | grep -qxF -- "$config" \
+  || die "no configuration named $config; choose one with --config: $(printf '%s' "$entries" | tr '\n' ' ')"
 
-nix build "path:$work/src#darwinConfigurations.$target.system" --out-link "$work/result" -L
+nix build "path:$work/src#darwinConfigurations.$config.system" --out-link "$work/result" -L
 sys=$(readlink "$work/result")
 
 # The commit each Mac was last switched to, kept in this clone.
-seen=refs/darwin-switch/$target
+seen=refs/darwin-switch/$host
 switched() { git update-ref "$seen" HEAD; }
 
 if [ "$(on 'readlink /run/current-system')" = "$sys" ]; then
-  echo "$target already runs this system; nothing to switch."
+  echo "$host already runs this system; nothing to switch."
   switched
   exit 0
 fi
@@ -98,7 +111,7 @@ changes() {
     return 0
   fi
 
-  # The old text files (service plists, scripts), from the target Mac, to show which lines changed.
+  # The old text files (service plists, scripts), from that Mac, to show which lines changed.
   while IFS= read -r n; do only "$n" "$work/old.only"; done < "$work/shown" > "$work/fetch"
   mkdir "$work/before"
   on_input 'while IFS= read -r p; do [ ! -f "$p" ] || printf "%s\n" "$p"; done | tar -cPf - -T -' < "$work/fetch" \
@@ -118,11 +131,12 @@ changes() {
 }
 nix-store -qR "$sys" | sort -u > "$work/new"
 on 'nix-store -qR /run/current-system' | sort -u > "$work/old"
-[ -s "$work/old" ] || die "couldn't list what $target runs now"
-echo "Changes on $target (- removed, + added, ~ rebuilt, same version):"
+[ -s "$work/old" ] || die "couldn't list what $host runs now"
+as=; [ "$config" = "$host" ] || as=", as $config"
+echo "Changes on $host$as (- removed, + added, ~ rebuilt, same version):"
 changes
 echo
-printf 'Activate %s on %s? [y/N] ' "$sys" "$target"
+printf 'Activate %s on %s? [y/N] ' "$sys" "$host"
 read -r ok || ok=
 [ "$ok" = y ] || die "Not switched."
 
@@ -141,6 +155,6 @@ else
   ssh -t "$address" "sudo sh -c '{ [ ! -s $file ] || $bin/nix-store --import < $file >/dev/null; } \
     && $bin/nix-env -p /nix/var/nix/profiles/system --set $sys && $sys/activate'"
 fi
-[ "$(on 'readlink /run/current-system')" = "$sys" ] || die "$target is not running the new system"
-echo "$target now runs $sys."
+[ "$(on 'readlink /run/current-system')" = "$sys" ] || die "$host is not running the new system"
+echo "$host now runs $sys."
 switched
