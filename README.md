@@ -75,6 +75,7 @@ Import them from `darwinModules`; each does nothing until its option is set.
 | `silent-audio` | `silentAudio.enable` | never play sound, startup chime included (BlackHole as the output) |
 | `tailscale` | `tailscaleServices` | the Tailscale Services this Mac hosts, set up at boot |
 | `screen-sharing` | `screenSharing.warnWhenOff` | warn on every switch while Screen Sharing is off |
+| `ups-monitor` | `services.ups-monitor.enable` | shut down when a UPS that another machine watches (a NAS, with NUT) runs low |
 
 ```nix
 inputs.nix-public.url = "tarball+https://github.com/barm/nix-public/archive/<commit>.tar.gz";
