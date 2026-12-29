@@ -26,10 +26,14 @@
 
         # kicad-cli on PATH, from the installed KiCad app.
         kicad-cli = pkgs.callPackage ./pkgs/kicad-cli { };
+
+        # The Matter server that Home Assistant uses, for macOS.
+        matter-server = pkgs.callPackage ./pkgs/matter-server { };
       };
 
       # nix-darwin modules. Importing one changes nothing until its option is set.
       darwinModules = {
+        matter-server = ./modules/matter-server.nix;
         power = ./modules/power.nix;
         screen-sharing = ./modules/screen-sharing.nix;
         silent-audio = ./modules/silent-audio.nix;

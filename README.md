@@ -11,6 +11,7 @@ wants and switches it on.
 | `rig` | rig, from its GitHub release |
 | `sapling` | Sapling (`sl`), from Meta's release build |
 | `kicad-cli` | puts the installed KiCad app's command on `PATH` |
+| `matter-server` | the Open Home Foundation's Matter server, for Home Assistant; nixpkgs has it for Linux only |
 
 ```sh
 nix profile install "https://github.com/barm/nix-public/archive/main.tar.gz#rig"
@@ -24,6 +25,7 @@ Import them from `darwinModules`; each does nothing until its option is set.
 
 | Module | Option | What it does |
 |---|---|---|
+| `matter-server` | `services.matter-server.enable` | run the Matter server at boot, for Home Assistant on the same Mac |
 | `power` | `power.startWhenConnected` | start up when power is connected, also after a normal shutdown |
 | `silent-audio` | `silentAudio.enable` | never play sound, startup chime included (BlackHole as the output) |
 | `tailscale` | `tailscaleServices` | the Tailscale Services this Mac hosts, set up at boot |
