@@ -25,14 +25,15 @@ The archive URL is needed because this is a SHA-256 git repository, which Nix's 
 For Macs with nix-darwin. Run them in the repo that has your flake:
 
 ```sh
-darwin-switch                  # build this Mac's system, show what changes, ask, activate
-darwin-switch --target studio  # the same for another Mac: built here, sent over SSH, activated there
-darwin-update                  # newer versions of every flake input; then switch
-darwin-update nixpkgs          # only this input
+darwin-switch                    # build this Mac's system, show what changes, ask, activate
+darwin-switch --hostname studio  # the same for another Mac: built here, sent over SSH, activated there
+darwin-update                    # newer versions of every flake input; then switch
+darwin-update nixpkgs            # only this input
 ```
 
 The change list has packages added, removed and rebuilt at the same version, and the lines that changed in service
-plists and scripts. Another Mac only gets commits that are on the default branch. Both commands work with SHA-256
+plists and scripts. A Mac gets the `darwinConfigurations` entry with its own name; `--config NAME` picks another one. Another Mac only gets
+commits that are on the default branch, and only if it really has the name you gave. Both commands work with SHA-256
 repos, which Nix can't open itself, and take `--github-token-command` for private inputs.
 
 They sit on top of the usual commands and share their state:
@@ -40,7 +41,7 @@ They sit on top of the usual commands and share their state:
 | Command | Changes |
 |---|---|
 | `darwin-update` | versions in the lock file, like `nix flake update`; also moves GitHub archive links |
-| `darwin-switch` | the whole Mac's setup, like `darwin-rebuild switch`, plus the preview, the question and `--target` |
+| `darwin-switch` | the whole Mac's setup, like `darwin-rebuild switch`, plus the preview, the question and `--hostname` |
 | `darwin-rebuild --rollback`, `--list-generations` | the same system profile, so they work as always |
 | `nix profile upgrade` | only your user's own packages; for Macs without nix-darwin |
 
