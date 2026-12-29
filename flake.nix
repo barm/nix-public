@@ -41,6 +41,7 @@
         screen-sharing = ./modules/screen-sharing.nix;
         silent-audio = ./modules/silent-audio.nix;
         tailscale = ./modules/tailscale.nix;
+        ups-monitor = ./modules/ups-monitor.nix;
       };
     };
 }
