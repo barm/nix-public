@@ -10,6 +10,7 @@
 
 let
   cfg = config.services.ups-monitor;
+  nut-client = pkgs.callPackage ../pkgs/nut-client { };
   conf = pkgs.writeTextDir "upsmon.conf" ''
     MONITOR ${cfg.ups} 1 ${cfg.user} ${cfg.password} secondary
     MINSUPPLIES 1
@@ -52,11 +53,11 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    environment.systemPackages = [ pkgs.nut ];
+    environment.systemPackages = [ nut-client ];
 
     launchd.daemons.ups-monitor = {
       # `command`, not ProgramArguments: nix-darwin then waits for /nix/store, which isn't mounted yet early in boot.
-      command = "${pkgs.nut}/bin/upsmon -F";
+      command = "${nut-client}/bin/upsmon -F";
       serviceConfig = {
         EnvironmentVariables.NUT_CONFPATH = "${conf}";
         RunAtLoad = true;
