@@ -29,6 +29,9 @@
 
         # The Matter server that Home Assistant uses, for macOS.
         matter-server = pkgs.callPackage ./pkgs/matter-server { };
+
+        # darwin-switch and darwin-update, for Macs with nix-darwin.
+        darwin-switch = pkgs.callPackage ./pkgs/darwin-switch { };
       };
 
       # nix-darwin modules. Importing one changes nothing until its option is set.
