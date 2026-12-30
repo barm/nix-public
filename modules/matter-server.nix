@@ -8,6 +8,27 @@
 let
   cfg = config.services.matter-server;
   package = pkgs.callPackage ../pkgs/matter-server { };
+
+  # The server locks each part of its storage with matter.lock, and names itself by process id in matter.pid beside it. After
+  # a power cut both are still there, and it takes the lock as held if any process now has that id, so it can never start
+  # again (matter-js/matter.js#3945). So first clear the locks whose owner isn't a Matter server. A real one keeps its locks:
+  # two must never share the storage.
+  start = pkgs.writeShellScript "matter-server-start" ''
+    /usr/bin/find ${lib.escapeShellArg cfg.storagePath} -name matter.pid -type f | while IFS= read -r file; do
+      read -r pid _ < "$file"
+      if [[ $(/bin/ps -p "$pid" -o comm=) == */node && $(/bin/ps -p "$pid" -o command=) == *MatterServer.js* ]]; then
+        continue
+      fi
+      echo "Clearing a lock left by process $pid: $file"
+      /bin/rm -f "$file" "''${file%.pid}.lock"
+    done
+    exec ${lib.escapeShellArgs [
+      (lib.getExe package)
+      "--listen-address" "127.0.0.1"
+      "--primary-interface" cfg.interface
+      "--storage-path" cfg.storagePath
+    ]}
+  '';
 in
 {
   options.services.matter-server = {
@@ -33,12 +54,7 @@ in
 
   config.launchd.daemons.matter-server = lib.mkIf cfg.enable {
     # `command`, not ProgramArguments: nix-darwin then waits for /nix/store, which isn't mounted yet early in boot.
-    command = lib.escapeShellArgs [
-      (lib.getExe package)
-      "--listen-address" "127.0.0.1"
-      "--primary-interface" cfg.interface
-      "--storage-path" cfg.storagePath
-    ];
+    command = "${start}";
     serviceConfig = {
       UserName = cfg.user;
       EnvironmentVariables.MATTER_LOG_FORMAT = "plain";
